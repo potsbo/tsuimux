@@ -36,11 +36,11 @@ tmux のセッションとディレクトリを一対一対応させる CLI ツ�
 
 ### `tsuimux abbreviate <path>`
 
-パスに abbreviation ルールを適用し、生成されるセッション名を出力する。セッションの作成は行わない。ルールのデバッグ・確認用。ディレクトリの存在チェックは行わない。
+パスに abbreviation ルールを適用した結果を出力する。セッションの作成は行わない。ルールのデバッグ・確認用。ディレクトリの存在チェックは行わない。tmux セッション名の制約（`.` `:` の置換）は適用しない（abbreviation は純粋な文字列変換）。
 
 ```
 $ tsuimux abbreviate ~/src/github.com/potsbo/tsuimux
-~/src/github_com/potsbo/tsuimux
+~/src/github.com/potsbo/tsuimux
 ```
 
 ## Abbreviation（パスの短縮）
@@ -57,13 +57,18 @@ $ tsuimux abbreviate ~/src/github.com/potsbo/tsuimux
 
 ### ルールの適用ロジック
 
+Abbreviation は純粋な文字列変換であり、tmux の制約を知らない。
+
 1. パスを絶対パスに正規化
 2. 各ルールの `from_shell` を POSIX shell で評価（展開）する
 3. `abbreviations` を上から順に適用
 4. マッチした箇所を `to` に置換する
 5. 置換後の文字列に対して、残りのルールを引き続き適用する
-6. すべてのルールを適用し終わった結果に対し、tmux セッション名の制約文字を置換する
-7. 最終結果がセッション名になる
+
+`open` コマンドでは、abbreviation の結果に対してさらに以下を適用してセッション名を決定する:
+
+6. tmux セッション名の制約文字を置換する（sanitization）
+7. 既存セッション名との衝突を回避する（`-2`, `-3`, ... サフィックス）
 
 ### デフォルトルール
 
@@ -77,7 +82,7 @@ $ tsuimux abbreviate ~/src/github.com/potsbo/tsuimux
 
 ### tmux セッション名の制約
 
-tmux のセッション名にはドット (`.`) とコロン (`:`) を含められない。abbreviation 後にこれらの文字が含まれる場合はアンダースコア (`_`) に置換する。
+tmux のセッション名にはドット (`.`) とコロン (`:`) を含められない。`open` コマンドは abbreviation の結果に対してこれらの文字をアンダースコア (`_`) に置換する（sanitization）。この処理は abbreviation とは独立したレイヤーであり、名前衝突回避（`-2`, `-3` サフィックス）と同じ段階で行われる。
 
 ## ディレクトリとセッションの対応管理
 
