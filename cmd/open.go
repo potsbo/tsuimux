@@ -42,13 +42,17 @@ var openCmd = &cobra.Command{
 			cfg = &config.Config{}
 		}
 
-		// Check if a session already exists for this directory
-		existing, err := tmux.FindSessionByPath(dir)
+		// List existing sessions once
+		sessions, err := tmux.ListSessions()
 		if err != nil {
 			return err
 		}
-		if existing != nil {
-			return attachOrSwitch(existing.Name)
+
+		// Check if a session already exists for this directory
+		for _, s := range sessions {
+			if s.Path == dir {
+				return attachOrSwitch(s.Name)
+			}
 		}
 
 		// Generate session name
@@ -58,10 +62,7 @@ var openCmd = &cobra.Command{
 		}
 
 		// Avoid name collision
-		name, err = uniqueName(name)
-		if err != nil {
-			return err
-		}
+		name = uniqueName(name, sessions)
 
 		// Create and attach
 		if err := tmux.NewSession(name, dir); err != nil {
@@ -107,22 +108,18 @@ func attachOrSwitch(name string) error {
 	return tmux.AttachSession(name)
 }
 
-func uniqueName(name string) (string, error) {
-	exists, err := tmux.SessionNameExists(name)
-	if err != nil {
-		return "", err
+func uniqueName(name string, sessions []tmux.Session) string {
+	taken := make(map[string]bool, len(sessions))
+	for _, s := range sessions {
+		taken[s.Name] = true
 	}
-	if !exists {
-		return name, nil
+	if !taken[name] {
+		return name
 	}
 	for i := 2; ; i++ {
 		candidate := fmt.Sprintf("%s-%d", name, i)
-		exists, err := tmux.SessionNameExists(candidate)
-		if err != nil {
-			return "", err
-		}
-		if !exists {
-			return candidate, nil
+		if !taken[candidate] {
+			return candidate
 		}
 	}
 }

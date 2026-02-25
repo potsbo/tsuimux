@@ -39,31 +39,6 @@ func ListSessions() ([]Session, error) {
 	return sessions, nil
 }
 
-func FindSessionByPath(path string) (*Session, error) {
-	sessions, err := ListSessions()
-	if err != nil {
-		return nil, err
-	}
-	for _, s := range sessions {
-		if s.Path == path {
-			return &s, nil
-		}
-	}
-	return nil, nil
-}
-
-func SessionNameExists(name string) (bool, error) {
-	sessions, err := ListSessions()
-	if err != nil {
-		return false, err
-	}
-	for _, s := range sessions {
-		if s.Name == name {
-			return true, nil
-		}
-	}
-	return false, nil
-}
 
 func NewSession(name, dir string) error {
 	cmd := exec.Command("tmux", "new-session", "-d", "-s", name, "-c", dir)
@@ -76,8 +51,14 @@ func NewSession(name, dir string) error {
 	return nil
 }
 
+// exactTarget returns a tmux target string with "=" prefix for exact name matching.
+// Without "=", tmux interprets special characters like "~" (marked pane), "." and ":" in target names.
+func exactTarget(name string) string {
+	return "=" + name
+}
+
 func AttachSession(name string) error {
-	cmd := exec.Command("tmux", "attach-session", "-t", name)
+	cmd := exec.Command("tmux", "attach-session", "-t", exactTarget(name))
 	cmd.Stdin = os.Stdin
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
@@ -88,7 +69,7 @@ func AttachSession(name string) error {
 }
 
 func SwitchClient(name string) error {
-	cmd := exec.Command("tmux", "switch-client", "-t", name)
+	cmd := exec.Command("tmux", "switch-client", "-t", exactTarget(name))
 	cmd.Stdin = os.Stdin
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
