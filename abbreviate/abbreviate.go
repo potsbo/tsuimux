@@ -39,12 +39,6 @@ func applyRule(s string, r config.Rule, ignoreErrors bool) (string, error) {
 	return re.ReplaceAllString(s, r.To), nil
 }
 
-func sanitizeSessionName(s string) string {
-	s = strings.ReplaceAll(s, ".", "_")
-	s = strings.ReplaceAll(s, ":", "_")
-	return s
-}
-
 func Abbreviate(path string, rules []config.Rule, ignoreErrors bool) (string, error) {
 	result := path
 	for _, r := range rules {
@@ -60,5 +54,5 @@ func Abbreviate(path string, rules []config.Rule, ignoreErrors bool) (string, er
 			return "", err
 		}
 	}
-	return sanitizeSessionName(result), nil
+	return result, nil
 }

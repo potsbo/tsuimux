@@ -34,7 +34,7 @@ func TestAbbreviate(t *testing.T) {
 				{FromShell: "/home/user/src/", To: "/s/"},
 				{FromShell: "/s/github.com/", To: "GH:"},
 			},
-			want: "GH_foo/bar",
+			want: "GH:foo/bar",
 		},
 		{
 			name: "regex rule",
@@ -42,7 +42,7 @@ func TestAbbreviate(t *testing.T) {
 			rules: []config.Rule{
 				{FromRegex: `/home/[^/]+`, To: "~"},
 			},
-			want: "~/src/github_com/foo/bar",
+			want: "~/src/github.com/foo/bar",
 		},
 		{
 			name: "regex with capture groups",
@@ -50,13 +50,21 @@ func TestAbbreviate(t *testing.T) {
 			rules: []config.Rule{
 				{FromRegex: `^/home/([^/]+)/src/github\.com/`, To: "GH($1):"},
 			},
-			want: "GH(user)_foo/bar",
+			want: "GH(user):foo/bar",
 		},
 		{
-			name:  "dot and colon sanitization",
+			name:  "dots and colons preserved",
 			path:  "/tmp/my.project:v2",
 			rules: nil,
-			want:  "/tmp/my_project_v2",
+			want:  "/tmp/my.project:v2",
+		},
+		{
+			name: "shorten path components to first char",
+			path: "/abc/def/ghi/jkl",
+			rules: []config.Rule{
+				{FromRegex: `([^/])[^/]+/`, To: "$1/"},
+			},
+			want: "/a/d/g/jkl",
 		},
 		{
 			name: "string replaces first occurrence only",

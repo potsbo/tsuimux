@@ -61,7 +61,8 @@ var openCmd = &cobra.Command{
 			return err
 		}
 
-		// Avoid name collision
+		// Make valid tmux session name
+		name = sanitizeSessionName(name)
 		name = uniqueName(name, sessions)
 
 		// Create and attach
@@ -106,6 +107,12 @@ func attachOrSwitch(name string) error {
 		return tmux.SwitchClient(name)
 	}
 	return tmux.AttachSession(name)
+}
+
+func sanitizeSessionName(s string) string {
+	s = strings.ReplaceAll(s, ".", "_")
+	s = strings.ReplaceAll(s, ":", "_")
+	return s
 }
 
 func uniqueName(name string, sessions []tmux.Session) string {
