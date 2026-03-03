@@ -6,16 +6,14 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/potsbo/tsuimux/abbreviate"
-	"github.com/potsbo/tsuimux/config"
 	"github.com/potsbo/tsuimux/tmux"
 	"github.com/spf13/cobra"
 )
 
-var ignoreConfigErrors bool
+var nameFlag string
 
 func init() {
-	openCmd.Flags().BoolVar(&ignoreConfigErrors, "ignore-config-errors", false, "skip rules with errors instead of aborting")
+	openCmd.Flags().StringVar(&nameFlag, "name", "", "candidate session name (sanitized before use)")
 	rootCmd.AddCommand(openCmd)
 }
 
@@ -27,19 +25,6 @@ var openCmd = &cobra.Command{
 		dir, err := resolveDir(args)
 		if err != nil {
 			return err
-		}
-
-		cfgPath := config.DefaultConfigPath()
-		if err := config.EnsureConfig(cfgPath); err != nil {
-			return err
-		}
-
-		cfg, err := config.Load(cfgPath)
-		if err != nil {
-			if !ignoreConfigErrors {
-				return err
-			}
-			cfg = &config.Config{}
 		}
 
 		// List existing sessions once
@@ -56,13 +41,12 @@ var openCmd = &cobra.Command{
 		}
 
 		// Generate session name
-		name, err := abbreviate.Abbreviate(dir, cfg.Abbreviations, ignoreConfigErrors)
-		if err != nil {
-			return err
+		var name string
+		if nameFlag != "" {
+			name = sanitizeSessionName(nameFlag)
+		} else {
+			name = defaultName(dir)
 		}
-
-		// Make valid tmux session name
-		name = sanitizeSessionName(name)
 		name = uniqueName(name, sessions)
 
 		// Create and attach
@@ -107,6 +91,15 @@ func attachOrSwitch(name string) error {
 		return tmux.SwitchClient(name)
 	}
 	return tmux.AttachSession(name)
+}
+
+func defaultName(dir string) string {
+	home, _ := os.UserHomeDir()
+	name := dir
+	if home != "" {
+		name = strings.Replace(name, home, "~", 1)
+	}
+	return sanitizeSessionName(name)
 }
 
 func sanitizeSessionName(s string) string {

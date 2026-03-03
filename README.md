@@ -24,46 +24,21 @@ tsuimux open ~/src/github.com/potsbo/tsuimux
 # Open the session for the current directory
 tsuimux open
 
-# Preview the abbreviated name (debug)
-tsuimux abbreviate ~/src/github.com/potsbo/tsuimux
+# Specify a custom session name
+tsuimux open ~/src/github.com/potsbo/tsuimux --name "my-project"
+
+# Use an external abbreviation tool
+tsuimux open ~/src/project --name "$(abbr-tool ~/src/project)"
 ```
 
 If a session already exists for that directory, tsuimux switches to it.
-If not, it creates a new session with an abbreviated name.
+If not, it creates a new session with a generated name (or the name you specified).
 
-## Configuration
+### Default naming
 
-Config file: `~/.config/tsuimux/config.yaml` (XDG compliant)
+The built-in default replaces `$HOME` with `~` and sanitizes tmux-invalid characters (`.` `:` → `_`).
 
-Auto-generated on first run with a default rule:
-
-```yaml
-abbreviations:
-  - from_shell: "$HOME"
-    to: "~"
-```
-
-### Abbreviation rules
-
-Rules are applied top-to-bottom to transform directory paths into session names.
-
-- **`from_shell`** — literal string match. Value is evaluated as POSIX shell (`$VAR`, `$(command)`).
-- **`from_regex`** — regex match. Uses Go `regexp` syntax. Supports capture groups (`$1`, `$2`).
-- **`to`** — replacement string.
-
-Each rule uses either `from_shell` or `from_regex` (not both).
-
-### Example
-
-```yaml
-abbreviations:
-  - from_shell: "$(ghq root)/github.com/"
-    to: "GH:"
-  - from_shell: "$HOME"
-    to: "~"
-```
-
-`/home/user/src/github.com/foo/bar` → `GH:foo/bar`
+`/home/user/src/github.com/foo/bar` → `~/src/github_com/foo/bar`
 
 ### Composing with other tools
 
